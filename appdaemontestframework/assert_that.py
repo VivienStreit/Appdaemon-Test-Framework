@@ -70,6 +70,10 @@ class Was(ABC):
 
     def called(self):
         self.called_with()
+    
+    @abstractmethod
+    def set_to_state(self, state, **kwargs):
+        pass
 
 
 class WasWrapper(Was):
@@ -119,6 +123,13 @@ class WasWrapper(Was):
 
         self.hass_functions['call_service'].assert_any_call(
             service_full_name, **kwargs)
+    
+    def set_to_state(self, state, **kwargs):
+        """ Assert that the state of a given entity_id has been updated to a given value with the given arguments"""
+        entity_id = self.thing_to_check
+
+        self.hass_functions['set_state'].assert_any_call(
+            entity_id, state, **kwargs)
 
 
 class WasNotWrapper(Was):
@@ -153,6 +164,15 @@ class WasNotWrapper(Was):
         if not service_not_called:
             raise AssertionError(
                 "Service shoud NOT have been called with the given args: " + str(kwargs))
+    
+    def set_to_state(self, state, **kwargs):
+        """ Assert that the state of a given entity_id has NOT been updated to a given value with the given arguments"""
+        state_not_set = _capture_assert_failure_exception(
+            lambda: self.was_wrapper.set_to_state(state, **kwargs))
+        
+        if not state_not_set:
+            raise AssertionError(
+                f"State should NOT have been set to {state} with given args: {kwargs}")
 
 
 class ListensToWrapper:

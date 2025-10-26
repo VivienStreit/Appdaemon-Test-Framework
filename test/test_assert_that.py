@@ -23,6 +23,8 @@ New feature should come with the proper unit tests.
 LIGHT = 'light.some_light'
 SWITCH = 'switch.some_switch'
 TRANSITION_DURATION = 2
+DISABLED = 'Disabled'
+ATTRIBUTES = {'brightness': 77}
 
 
 class MockAutomation(hass.Hass):
@@ -72,6 +74,15 @@ class MockAutomation(hass.Hass):
                 entity_id=LIGHT,
                 transition=TRANSITION_DURATION
             )
+    
+    def disable_light(self):
+        self.set_state(LIGHT, DISABLED)
+
+    def disable_switch(self):
+        self.set_state(SWITCH, DISABLED)
+    
+    def disable_light_with_attributes(self):
+        self.set_state(LIGHT, DISABLED, attributes=ATTRIBUTES)
 
 
 @automation_fixture(MockAutomation)
@@ -141,3 +152,23 @@ class TestTurnedOff:
             assert_that(LIGHT).was_not.turned_off()
             automation.turn_off_light_with_transition(via_helper=True)
             assert_that(LIGHT).was.turned_off(transition=TRANSITION_DURATION)
+
+class TestSetToState:
+    # TODO via service ?
+
+    class TestViaHelper:
+        def test_was_set_to_state(self, assert_that, automation):
+            assert_that(LIGHT).was_not.set_to_state(DISABLED)
+            automation.disable_light()
+            assert_that(LIGHT).was.set_to_state(DISABLED)
+            assert_that(LIGHT).was_not.set_to_state('another_state')
+
+            assert_that(SWITCH).was_not.set_to_state(DISABLED)
+            automation.disable_switch()
+            assert_that(SWITCH).was.set_to_state(DISABLED)
+        
+        def test_with_kwargs(self, assert_that, automation):
+            assert_that(LIGHT).was_not.set_to_state(DISABLED)
+            automation.disable_light_with_attributes()
+            assert_that(LIGHT).was.set_to_state(DISABLED, attributes=ATTRIBUTES)
+            assert_that(LIGHT).was_not.set_to_state(DISABLED)
